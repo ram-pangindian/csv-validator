@@ -1,0 +1,12 @@
+.vscode/
+# Agent folders
+Business Analyst/
+Change Requests/
+Developer/
+Planner/
+UIUX/
+Input/
+# Planning documents
+csv_contract.md
+idea.md
+project_plan.md

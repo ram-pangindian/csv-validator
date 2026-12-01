@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSV Validator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --brand-purple: #5236AB;
+      --brand-red: #E31937;
+      --brand-magenta: #A82465;
+      --brand-text: #333333;
+      --brand-white: #FFFFFF;
+      --brand-success: #1AB977;
+      --brand-warning: #F1A425;
+      --brand-error: #B00020;
+      --brand-border: #EFEFEF;
+      --brand-disabled: #A8A8A8;
+      --brand-page-background: #F6F7F7;
+      --brand-gradient: linear-gradient(
+        90deg,
+        var(--brand-red),
+        var(--brand-purple)
+      );
+      --label-default-bg: rgb(239 239 239);
+      --label-info-bg: rgb(222 218 236);
+      --label-success-bg: rgb(214 238 228);
+      --label-warning-bg: rgb(248 236 216);
+      --label-error-bg: rgb(236 210 215);
+      --label-success-border: rgb(24 168 108);
+      --label-warning-border: rgb(171 116 26);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 16px;
+      --space-4: 24px;
+      --control-radius: 4px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 100%;
+      margin: 0;
+      padding: 32px 24px;
+      background: var(--brand-page-background);
+      color: var(--brand-text);
+      font-family: "Source Sans Pro", "Segoe UI", sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 20px;
+    }
+
+    main {
+      width: 100%;
+      max-width: none;
+      margin: 0 auto;
+    }
+
+    section {
+      margin-bottom: var(--space-4);
+    }
+
+    h1,
+    h2,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: var(--space-4);
+      color: var(--brand-text);
+      font-size: 38px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    h2 {
+      margin-bottom: var(--space-3);
+      color: var(--brand-text);
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 1.25;
+    }
+
+    label,
+    .filter-heading {
+      color: var(--brand-text);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: var(--space-2);
+    }
+
+    #csv-upload,
+    #validation-table-container {
+      width: 85%;
+      margin-left: auto;
+      margin-right: auto;
+      padding: var(--space-4);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--control-radius);
+      background: var(--brand-white);
+    }
+
+    #csv-file,
+    input[type="search"],
+    select,
+    textarea {
+      min-height: 48px;
+      border: 1px solid var(--brand-text);
+      border-radius: var(--control-radius);
+      background: var(--brand-white);
+      color: var(--brand-text);
+      font: inherit;
+    }
+
+    #csv-file {
+      display: block;
+      width: 100%;
+      padding: var(--space-1);
+      font-size: 16px;
+    }
+
+    #csv-file::file-selector-button {
+      min-height: 48px;
+      margin-right: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--brand-purple);
+      border-radius: var(--control-radius);
+      background: var(--brand-white);
+      color: var(--brand-purple);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #csv-file::file-selector-button:hover {
+      background: var(--label-info-bg);
+    }
+
+    #csv-file:disabled::file-selector-button {
+      border-color: var(--brand-disabled);
+      color: var(--brand-disabled);
+      cursor: not-allowed;
+    }
+
+    #upload-guidance,
+    #file-summary {
+      margin: var(--space-3) 0;
+      color: var(--brand-text);
+      font-size: 18px;
+      line-height: 22px;
+    }
+
+    #status,
+    #file-summary {
+      padding: 12px;
+      border: 1px solid var(--brand-purple);
+      border-radius: var(--control-radius);
+      background: var(--label-info-bg);
+      color: var(--brand-text);
+    }
+
+    #status {
+      min-height: 44px;
+      margin-bottom: 0;
+    }
+
+    #status.error,
+    #export-message.error {
+      border-color: var(--brand-error);
+      background: var(--label-error-bg);
+      color: var(--brand-text);
+    }
+
+    #status.success,
+    #export-message.success {
+      border-color: var(--label-success-border);
+      background: var(--label-success-bg);
+      color: var(--brand-text);
+    }
+
+    button {
+      min-width: auto;
+      min-height: 48px;
+      margin: var(--space-1) var(--space-2) var(--space-1) 0;
+      padding: 12px 16px;
+      border: 1px solid var(--brand-purple);
+      border-radius: var(--control-radius);
+      background: var(--brand-white);
+      color: var(--brand-purple);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      letter-spacing: normal;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--brand-purple);
+      background: var(--label-info-bg);
+    }
+
+    button:active:not(:disabled) {
+      border-color: var(--brand-purple);
+      color: var(--brand-purple);
+    }
+
+    button:disabled,
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+      border-color: var(--brand-disabled);
+      color: var(--brand-disabled);
+      cursor: not-allowed;
+    }
+
+    a {
+      color: var(--brand-purple);
+      font-size: 16px;
+      line-height: 20px;
+      text-decoration: underline;
+    }
+
+    a:hover,
+    a:active {
+      color: #200A58;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--brand-purple);
+      outline-offset: 2px;
+    }
+
+    #validation-table-container {
+      display: none;
+    }
+
+    #validation-table-container.visible {
+      display: block;
+    }
+
+    #validation-table-container h2 {
+      margin-bottom: var(--space-3);
+    }
+
+    #progress-summary {
+      margin: var(--space-3) 0;
+      padding: var(--space-3);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--control-radius);
+      background: var(--brand-white);
+    }
+
+    #validation-progress-count {
+      margin-bottom: var(--space-2);
+    }
+
+    #validation-progress {
+      display: block;
+      width: 100%;
+      height: 18px;
+      accent-color: var(--brand-purple);
+    }
+
+    #validation-progress::-webkit-progress-bar {
+      border-radius: var(--control-radius);
+      background: var(--label-default-bg);
+    }
+
+    #validation-progress::-webkit-progress-value {
+      border-radius: var(--control-radius);
+      background: var(--brand-purple);
+    }
+
+    #validation-progress::-moz-progress-bar {
+      border-radius: var(--control-radius);
+      background: var(--brand-purple);
+    }
+
+    .table-filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-3);
+      align-items: end;
+      margin: var(--space-3) 0;
+      padding: var(--space-3);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--control-radius);
+      background: var(--brand-white);
+    }
+
+    .filter-heading {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+
+    .table-filters label {
+      margin: 0;
+    }
+
+    .table-filters input,
+    .table-filters select {
+      display: block;
+      width: 100%;
+      margin-top: var(--space-2);
+      padding: var(--space-2);
+    }
+
+    #clear-filters {
+      align-self: end;
+      justify-self: start;
+      margin: 0 var(--space-2) 0 0;
+    }
+
+    #filtered-row-count {
+      margin: var(--space-3) 0 var(--space-2);
+      font-weight: 600;
+    }
+
+    #empty-state {
+      margin: var(--space-2) 0;
+      padding: 12px;
+      border: 1px solid var(--brand-purple);
+      border-radius: var(--control-radius);
+      background: var(--label-info-bg);
+      color: var(--brand-text);
+    }
+
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-2);
+      margin: var(--space-2) 0 var(--space-3);
+      padding: var(--space-2) 0;
+    }
+
+    .pagination[hidden] {
+      display: none;
+    }
+
+    .pagination-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .pagination-controls > label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin: 0;
+    }
+
+    #page-select {
+      width: 100px;
+      min-height: 48px;
+      padding: var(--space-2);
+    }
+
+    #page-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    #page-buttons button {
+      min-width: 48px;
+      margin: 0;
+      padding: var(--space-2);
+    }
+
+    #page-buttons button[aria-current="page"] {
+      border-width: 2px;
+      background: var(--label-info-bg);
+      color: var(--brand-purple);
+    }
+
+    .page-ellipsis {
+      padding: 0 var(--space-1);
+      color: var(--brand-text);
+    }
+
+    #table-scroll-container {
+      max-width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--brand-border);
+      border-radius: var(--control-radius);
+      scrollbar-color: var(--brand-purple) var(--label-default-bg);
+    }
+
+    table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14pt;
+      line-height: 1.25;
+    }
+
+    th,
+    td {
+      min-width: 220px;
+      max-width: 600px;
+      padding: 12px;
+      border-bottom: 1px solid var(--brand-border);
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      border-bottom: 0;
+      background: var(--brand-white);
+      color: var(--brand-text);
+      font-size: 16pt;
+      font-weight: 600;
+      line-height: 1.2;
+      text-align: left;
+    }
+
+    .table-gradient-divider {
+       height: 2px;
+    }
+
+    .table-gradient-divider td {
+      font-size: 0;
+      line-height: 0;
+      height: 2px;
+      min-width: 0;
+      max-width: none;
+      padding: 0;
+      border: 0;
+      background: var(--brand-gradient);
+    }
+
+    th[data-column-name="ID"],
+    td[data-column-name="ID"] {
+      width: calc(5ch + 24px);
+      min-width: calc(5ch + 24px);
+      max-width: calc(5ch + 24px);
+      overflow-wrap: normal;
+      /* text-align: right; */
+      white-space: nowrap;
+    }
+
+    th[data-column-name="ID"] {
+      text-align: left;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--label-default-bg);
+    }
+
+    tbody tr:hover,
+    tbody tr:focus-within {
+      background: var(--label-info-bg);
+    }
+
+    /* tbody tr.not-validated {
+      box-shadow: inset 4px 0 var(--brand-warning);
+    } */
+
+    .validation-state,
+    .label-warning {
+      display: inline-block;
+      padding: var(--space-1) var(--space-2);
+      border: 1px solid;
+      border-radius: var(--control-radius);
+      color: var(--brand-text);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 17px;
+    }
+
+    .validation-state.not-validated,
+    .label-warning {
+      border-color: var(--label-warning-border);
+      background: var(--label-warning-bg);
+    }
+
+    .validation-state.validated {
+      border-color: var(--label-success-border);
+      background: var(--label-success-bg);
+    }
+
+    .validation-action-column {
+      min-width: 260px;
+    }
+
+    .row-action-set {
+      min-width: 220px;
+      margin: 0;
+      padding: var(--space-2);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--control-radius);
+      background: var(--brand-white);
+    }
+
+    .row-action-set legend {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    .row-action-set label {
+      display: inline;
+      margin: 0 var(--space-2) 0 0;
+      font-weight: 400;
+    }
+
+    .row-action-controls,
+    .row-action-options {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    .row-action-controls {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .row-action-options {
+      flex-wrap: wrap;
+    }
+
+    .row-action-options label {
+      margin: 0;
+    }
+
+    .row-action-set input[type="radio"] {
+      min-height: auto;
+      margin: 0 var(--space-1) 0 0;
+      accent-color: var(--brand-purple);
+    }
+
+    .row-action-set select {
+      display: block;
+      width: 100%;
+      max-width: 220px;
+      margin-top: var(--space-2);
+      padding: var(--space-2);
+    }
+
+    .row-action-set .correction-reason {
+      margin-top: var(--space-2);
+    }
+
+    .row-action-set .correction-reason label {
+      display: block;
+      margin-bottom: var(--space-1);
+    }
+
+    .row-action-set .correction-reason textarea {
+      width: 100%;
+      min-height: 72px;
+      padding: var(--space-2);
+      resize: vertical;
+    }
+
+    .reason-character-count {
+      display: block;
+      margin-top: var(--space-1);
+      color: var(--brand-text);
+      font-size: 14px;
+      line-height: 17px;
+      text-align: right;
+    }
+
+    .row-action-set .undo-decision-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      min-width: 0;
+      min-height: 32px;
+      margin: 0;
+      padding: var(--space-1) var(--space-2);
+      font-size: 14px;
+      line-height: 17px;
+      white-space: nowrap;
+    }
+
+    button[data-view-content] {
+      white-space: nowrap;
+    }
+
+    #export-panel {
+      margin-top: var(--space-3);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--brand-border);
+    }
+
+    #export-csv {
+      border-width: 2px;
+      font-weight: 700;
+    }
+
+    #export-message {
+      margin: var(--space-2) 0 0;
+    }
+
+    #export-message.error,
+    #export-message.success {
+      padding: var(--space-2);
+      border: 1px solid;
+      border-radius: var(--control-radius);
+    }
+
+    #file-content-dialog {
+      width: min(90vw, 900px);
+      max-width: calc(100vw - 32px);
+      max-height: 90vh;
+      padding: var(--space-4);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--control-radius);
+      background: var(--brand-white);
+      color: var(--brand-text);
+      font-family: inherit;
+    }
+
+    #file-content-dialog::backdrop {
+      background: rgb(51 51 51 / 60%);
+    }
+
+    #file-content-dialog h2 {
+      margin-bottom: var(--space-3);
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 1.25;
+    }
+
+    #file-content-dialog-text {
+      max-height: 65vh;
+      margin: var(--space-3) 0;
+      overflow: auto;
+      border: 1px solid var(--brand-border);
+      padding: var(--space-3);
+      background: var(--brand-white);
+      color: var(--brand-text);
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 20px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #file-content-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    @media (min-width: 576px) {
+      body {
+        padding-right: 16px;
+        padding-left: 16px;
+      }
+
+
+    }
+
+    @media (min-width: 768px) {
+
+    }
+
+    @media (min-width: 992px) {
+
+
+      #validation-table {
+        width: max-content;
+        min-width: 100%;
+        table-layout: auto;
+      }
+
+      #validation-table thead th,
+      #validation-table tbody td:not([data-column-name="ID"]) {
+        padding: var(--space-2);
+      }
+
+      #validation-table thead th:not([data-column-name="ID"]),
+      #validation-table tbody td:not([data-column-name="ID"]) {
+        min-width: 0;
+        max-width: none;
+      }
+
+      .validation-action-column {
+        width: 350px;
+        min-width: 0;
+      }
+
+      .row-action-set {
+        width: 100%;
+        min-width: 0;
+        padding: var(--space-1);
+      }
+
+      .row-action-set select {
+        max-width: 100%;
+      }
+
+      button[data-view-content] {
+        white-space: normal;
+      }
+    }
+
+
+    @media (max-width: 767px) {
+      body {
+        padding-top: 16px;
+        padding-right: 16px;
+        padding-left: 16px;
+      }
+
+      #csv-upload,
+      #validation-table-container {
+        padding: 16px;
+      }
+
+      .table-filters {
+        grid-template-columns: 1fr;
+      }
+
+      .row-action-set {
+        min-width: 190px;
+      }
+    }
+
+    @media (max-width: 575px) {
+      body,
+      main {
+        max-width: 100%;
+      }
+
+      .pagination {
+        align-items: flex-end;
+        flex-direction: column;
+      }
+
+      #page-buttons button {
+        min-width: 44px;
+        padding: var(--space-2);
+      }
+
+      #file-content-dialog {
+        width: calc(100vw - 32px);
+        max-height: calc(100vh - 32px);
+        padding: 16px;
+      }
+
+      #file-content-dialog-text {
+        max-height: 60vh;
+      }
+    }
+
+    #validation-table thead th[data-column-name="File Name"],
+    #validation-table tbody td[data-column-name="File Name"] {
+      width: 250px;
+      min-width: 250px;
+      max-width: 250px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    #validation-table thead th[data-column-name="Predicted Label"],
+    #validation-table tbody td[data-column-name="Predicted Label"],
+    #validation-table thead th[data-column-name="Actual Label"],
+    #validation-table tbody td[data-column-name="Actual Label"] {
+      width: 220px;
+      min-width: 220px;
+      max-width: 220px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    #validation-table thead th[data-column-name="Reason for Correction"],
+    #validation-table tbody td[data-column-name="Reason for Correction"] {
+      width: 260px;
+      min-width: 260px;
+      max-width: 260px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    #validation-table thead th[data-column-name="Reason for Correction"] {
+      white-space: nowrap;
+    }
+
+    #validation-table thead th[data-column-name="File Content"],
+    #validation-table tbody td[data-column-name="File Content"] {
+      width: 140px;
+      min-width: 140px;
+      max-width: 140px;
+    }
+
+    #validation-table thead th[data-column-name="URL"],
+    #validation-table tbody td[data-column-name="URL"] {
+      width: 100px;
+      min-width: 100px;
+      max-width: 100px;
+    }
+
+    #validation-table thead th.validation-status-column,
+    #validation-table tbody td.validation-status-column {
+      width: 120px;
+      min-width: 120px;
+      max-width: 120px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      button,
+      a {
+        transition: background-color 120ms ease, color 120ms ease,
+          border-color 120ms ease;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>CSV Validator</h1>
+
+    <section id="csv-upload" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">1. Upload a CSV File</h2>
+      <label for="csv-file">Select a CSV file</label>
+      <input id="csv-file" type="file" accept=".csv,text/csv"
+        aria-describedby="upload-guidance">
+      <p id="upload-guidance">
+        Choose a UTF-8 CSV with a header row and an exact Predicted Label
+        column. The file is processed in this browser.
+      </p>
+      <p id="file-summary" hidden></p>
+      <div id="status" role="status" aria-live="polite">
+        Select a CSV file to begin.
+      </div>
+    </section>
+
+    <section id="validation-table-container"
+      aria-labelledby="validation-heading">
+      <h2 id="validation-heading">2. Validate Rows</h2>
+      <div id="progress-summary" aria-live="polite">
+        <p id="validation-progress-count">0 of 0 rows validated (0%).</p>
+        <progress id="validation-progress" max="0" value="0">0%</progress>
+      </div>
+      <div class="table-filters" role="group" aria-labelledby="filter-heading">
+        <p id="filter-heading" class="filter-heading">Filter rows</p>
+        <label for="table-search">
+          Search all fields
+          <input id="table-search" type="search" autocomplete="off">
+        </label>
+        <label for="status-filter">
+          Validation status
+          <select id="status-filter">
+            <option value="all">All statuses</option>
+            <option value="validated">Validated</option>
+            <option value="not_validated">Not validated</option>
+          </select>
+        </label>
+        <label for="label-filter">
+          Original or corrected label
+          <select id="label-filter">
+            <option value="all">All labels</option>
+          </select>
+        </label>
+        <button id="clear-filters" type="button">Clear filters</button>
+      </div>
+      <p id="filtered-row-count" role="status" aria-live="polite">
+        Showing 0 of 0 rows.
+      </p>
+      <p id="empty-state" role="status" aria-live="polite" hidden>
+        No rows match these filters. Change your search or clear the filters.
+      </p>
+      <div id="table-scroll-container" role="region" tabindex="0"
+        aria-label="Validation results table">
+        <table id="validation-table">
+          <caption id="table-caption"></caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <nav id="table-pagination" class="pagination"
+        aria-label="Table pages" hidden>
+        <div class="pagination-controls">
+          <label for="page-select">
+            Go to page
+            <select id="page-select" aria-label="Go to page"></select>
+          </label>
+          <div id="page-buttons"></div>
+        </div>
+      </nav>
+      <div id="export-panel">
+        <button id="export-csv" type="button" disabled>
+          Download validated CSV
+        </button>
+        <p id="export-message" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="file-content-dialog"
+    aria-labelledby="file-content-dialog-title">
+    <h2 id="file-content-dialog-title">File content</h2>
+    <pre id="file-content-dialog-text" tabindex="0"></pre>
+    <div id="file-content-dialog-actions">
+      <button id="close-file-content-dialog" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./csv-validator.js"></script>
+</body>
+</html>
